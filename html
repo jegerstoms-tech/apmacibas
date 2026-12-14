@@ -1,0 +1,1168 @@
+<!DOCTYPE html>
+<html lang="lv" class="scroll-smooth">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>LiveAgent Apmācību Portāls — Atbalsta Operatoriem</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+          },
+          colors: {
+            brand: {
+              50: '#fff7ed',
+              100: '#ffedd5',
+              200: '#fed7aa',
+              500: '#f97316',
+              600: '#ea580c',
+              700: '#c2410c',
+            },
+          },
+        },
+      },
+    };
+  </script>
+  <style>
+    body {
+      font-family: 'Inter', system-ui, sans-serif;
+    }
+    @keyframes pulse-dot {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.45; transform: scale(0.85); }
+    }
+    .animate-pulse-dot {
+      animation: pulse-dot 1.4s infinite ease-in-out;
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-800 antialiased">
+
+  <!-- Toast paziņojums (bez alert()) -->
+  <div id="toast" class="fixed bottom-5 right-5 z-50 hidden items-center gap-2 rounded-xl bg-slate-900 px-4 py-3 text-sm font-medium text-white shadow-lg transition-all">
+    <svg class="h-4 w-4 text-brand-500" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+      <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+    </svg>
+    <span id="toast-msg">Nokopēts!</span>
+  </div>
+
+  <!-- Mobilā augšējā josla -->
+  <header class="sticky top-0 z-40 flex items-center justify-between border-b border-slate-200 bg-white/95 px-4 py-3 backdrop-blur lg:hidden">
+    <div class="flex items-center gap-2.5">
+      <div class="flex h-9 w-9 items-center justify-center rounded-xl bg-brand-600 text-white font-bold shadow-sm">LA</div>
+      <div>
+        <div class="text-sm font-bold text-slate-900 leading-tight">LiveAgent Portāls</div>
+        <div class="text-xs text-slate-500" id="mobile-progress-text">Apgūts: 0 / 5</div>
+      </div>
+    </div>
+    <button id="mobile-menu-btn" type="button" class="rounded-xl border border-slate-200 p-2.5 text-slate-700 hover:bg-slate-100" aria-label="Atvērt izvēlni">
+      <svg class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16" />
+      </svg>
+    </button>
+  </header>
+
+  <!-- Mobilās izvēlnes pārklājums -->
+  <div id="mobile-drawer" class="fixed inset-0 z-50 hidden lg:hidden">
+    <div id="mobile-drawer-backdrop" class="absolute inset-0 bg-slate-900/40 backdrop-blur-xs"></div>
+    <aside class="relative flex h-full w-72 max-w-[85vw] flex-col bg-white p-5 shadow-xl">
+      <div class="mb-6 flex items-center justify-between">
+        <div class="flex items-center gap-2.5">
+          <div class="flex h-9 w-9 items-center justify-center rounded-xl bg-brand-600 text-white font-bold">LA</div>
+          <span class="font-bold text-slate-900">Apmācību portāls</span>
+        </div>
+        <button id="mobile-close-btn" type="button" class="rounded-lg p-2 text-slate-500 hover:bg-slate-100" aria-label="Aizvērt">
+          <svg class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+      <nav id="mobile-nav-links" class="flex-1 space-y-1.5 overflow-y-auto"></nav>
+    </aside>
+  </div>
+
+  <div class="mx-auto flex max-w-7xl">
+    <!-- Kreisā sānu navigācija (Desktop) -->
+    <aside class="sticky top-0 hidden h-screen w-72 shrink-0 flex-col border-r border-slate-200 bg-white p-6 lg:flex">
+      <div class="mb-6 flex items-center gap-3">
+        <div class="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-brand-500 to-brand-600 text-base font-extrabold text-white shadow-sm">
+          LA
+        </div>
+        <div>
+          <h1 class="text-base font-bold text-slate-900 leading-tight">LiveAgent</h1>
+          <p class="text-xs font-medium text-slate-500">Operatoru apmācības</p>
+        </div>
+      </div>
+
+      <!-- Progresa josla -->
+      <div class="mb-6 rounded-2xl border border-slate-200 bg-slate-50 p-4">
+        <div class="mb-2 flex items-center justify-between text-xs font-semibold">
+          <span class="text-slate-600">Apmācību progress</span>
+          <span id="sidebar-progress-pct" class="text-brand-600">0%</span>
+        </div>
+        <div class="h-2 w-full overflow-hidden rounded-full bg-slate-200">
+          <div id="sidebar-progress-bar" class="h-full w-0 rounded-full bg-brand-600 transition-all duration-300"></div>
+        </div>
+        <p id="sidebar-progress-count" class="mt-2 text-xs text-slate-500">0 no 5 sadaļām apgūtas</p>
+      </div>
+
+      <!-- Navigācijas saites -->
+      <nav id="desktop-nav-links" class="flex-1 space-y-1 overflow-y-auto text-sm"></nav>
+
+      <!-- Viena operatora režīma atgādinājums -->
+      <div class="mt-4 rounded-2xl border border-brand-200 bg-brand-50 p-3.5 text-xs text-brand-700">
+        <div class="font-bold mb-1">Režīms: 1 čata operators</div>
+        Tiešsaistes čatā darbojas tikai viens operators — bez čatu pārsūtīšanas un rindas sadales.
+      </div>
+    </aside>
+
+    <!-- Galvenais saturs -->
+    <main class="min-w-0 flex-1 px-4 py-6 sm:px-8 lg:px-10 lg:py-10">
+      <!-- Hero sadaļa -->
+      <section class="mb-10 rounded-3xl border border-slate-200 bg-white p-6 shadow-xs sm:p-8">
+        <div class="inline-flex items-center gap-2 rounded-full bg-brand-50 px-3 py-1 text-xs font-semibold text-brand-700 border border-brand-200 mb-4">
+          <span class="h-2 w-2 rounded-full bg-brand-500"></span>
+          Klientu atbalsta rokasgrāmata
+        </div>
+        <h2 class="text-2xl font-extrabold tracking-tight text-slate-900 sm:text-3xl">
+          LiveAgent sistēmas apmācību portāls
+        </h2>
+        <p class="mt-3 max-w-2xl text-sm leading-relaxed text-slate-600 sm:text-base">
+          Interaktīva rokasgrāmata klientu atbalsta operatoriem. Apgūsti darba vidi, e-pasta biļešu apstrādi, tiešsaistes čata vadīšanu viena operatora režīmā, sagatavotās atbildes un pārbaudi savas zināšanas 7 jautājumu testā.
+        </p>
+      </section>
+
+      <!-- ========================================================= -->
+      <!-- 1. SADAĻA: SĀKUMS UN SISTĒMAS PĀRSKATS                    -->
+      <!-- ========================================================= -->
+      <section id="sec-1" class="mb-12 scroll-mt-20 rounded-3xl border border-slate-200 bg-white p-6 shadow-xs sm:p-8">
+        <div class="mb-6 flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-4">
+          <div>
+            <span class="text-xs font-bold uppercase tracking-wider text-brand-600">1. sadaļa</span>
+            <h3 class="text-xl font-bold text-slate-900 sm:text-2xl">Sākums un sistēmas pārskats</h3>
+          </div>
+          <button type="button" data-complete="sec-1" class="complete-btn rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-100 transition">
+            Atzīmēt kā apgūtu
+          </button>
+        </div>
+
+        <!-- Vizuāla vienotās iesūtnes shēma -->
+        <div class="mb-8">
+          <h4 class="mb-2 text-base font-bold text-slate-900">Vizuāla vienotās iesūtnes (Unified Inbox) shēma</h4>
+          <p class="mb-4 text-sm text-slate-600">Uzklikšķini uz saziņas kanāla, lai apskatītu, kā tas apvienojas vienotajā Biļešu (Tickets) sistēmā:</p>
+
+          <div class="grid gap-4 md:grid-cols-3 items-center rounded-2xl border border-slate-200 bg-slate-50 p-5">
+            <!-- Kanāli -->
+            <div class="space-y-2.5">
+              <button type="button" data-channel="email" class="channel-btn w-full flex items-center justify-between rounded-xl border-2 border-brand-500 bg-white p-3.5 text-left shadow-xs transition">
+                <div class="flex items-center gap-3">
+                  <span class="flex h-9 w-9 items-center justify-center rounded-lg bg-blue-50 text-blue-600 font-bold">✉</span>
+                  <div>
+                    <div class="text-sm font-bold text-slate-900">E-pasti</div>
+                    <div class="text-xs text-slate-500">Ienākošie klientu e-pasti</div>
+                  </div>
+                </div>
+                <span class="text-brand-600 font-bold">→</span>
+              </button>
+
+              <button type="button" data-channel="chat" class="channel-btn w-full flex items-center justify-between rounded-xl border-2 border-transparent bg-white p-3.5 text-left shadow-xs hover:border-slate-300 transition">
+                <div class="flex items-center gap-3">
+                  <span class="flex h-9 w-9 items-center justify-center rounded-lg bg-brand-50 text-brand-600 font-bold">💬</span>
+                  <div>
+                    <div class="text-sm font-bold text-slate-900">Tiešsaistes čats</div>
+                    <div class="text-xs text-slate-500">Reāllaika logs mājaslapā</div>
+                  </div>
+                </div>
+                <span class="text-slate-400 font-bold">→</span>
+              </button>
+
+              <button type="button" data-channel="form" class="channel-btn w-full flex items-center justify-between rounded-xl border-2 border-transparent bg-white p-3.5 text-left shadow-xs hover:border-slate-300 transition">
+                <div class="flex items-center gap-3">
+                  <span class="flex h-9 w-9 items-center justify-center rounded-lg bg-emerald-50 text-emerald-600 font-bold">📋</span>
+                  <div>
+                    <div class="text-sm font-bold text-slate-900">Kontaktu formas</div>
+                    <div class="text-xs text-slate-500">Pieteikumi no tīmekļa vietnes</div>
+                  </div>
+                </div>
+                <span class="text-slate-400 font-bold">→</span>
+              </button>
+            </div>
+
+            <!-- Centrālais bloks -->
+            <div class="flex flex-col items-center justify-center rounded-2xl bg-slate-900 p-5 text-center text-white shadow-md">
+              <div class="mb-2 rounded-full bg-brand-500/20 px-3 py-1 text-xs font-semibold text-brand-200">Vienotā iesūtne</div>
+              <div class="text-lg font-extrabold">Biļešu (Tickets) sistēma</div>
+              <p class="mt-1 text-xs text-slate-300">Visi kanāli apvienoti vienuviet ar unikālu biļetes ID, statusu un saziņas vēsturi.</p>
+            </div>
+
+            <!-- Skaidrojuma panelis -->
+            <div id="channel-detail" class="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs">
+              <div class="text-xs font-bold uppercase tracking-wider text-brand-600 mb-1" id="channel-detail-tag">E-pasta plūsma</div>
+              <div class="text-sm font-bold text-slate-900 mb-1.5" id="channel-detail-title">Automātiska biļetes izveide</div>
+              <p class="text-xs leading-relaxed text-slate-600" id="channel-detail-desc">
+                Katrs ienākošais e-pasts automātiski izveido biļeti ar statusu New. Ja klients atbild uz esošu saraksti, ziņa pievienojas tai pašai biļetei.
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Interaktīvs operatora statusa slēdzis -->
+        <div class="mb-8 rounded-2xl border border-slate-200 bg-slate-50 p-5">
+          <div class="flex flex-wrap items-center justify-between gap-4 mb-4">
+            <div>
+              <h4 class="text-base font-bold text-slate-900">Interaktīvs operatora statusa slēdzis (Online / Offline)</h4>
+              <p class="text-xs text-slate-600">Klikšķini uz statusa, lai redzētu, kas notiek katrā darba režīmā.</p>
+            </div>
+            <div class="inline-flex rounded-xl bg-slate-200 p-1">
+              <button type="button" id="status-btn-online" class="rounded-lg bg-emerald-600 px-4 py-2 text-xs font-bold text-white shadow-xs transition">
+                ● Online (Tiešsaistē)
+              </button>
+              <button type="button" id="status-btn-offline" class="rounded-lg px-4 py-2 text-xs font-bold text-slate-600 hover:text-slate-900 transition">
+                ○ Offline (Bezsaistē)
+              </button>
+            </div>
+          </div>
+
+          <div class="grid gap-3 sm:grid-cols-2">
+            <div id="status-card-chat" class="rounded-xl border border-emerald-200 bg-emerald-50 p-4 transition">
+              <div class="text-xs font-bold uppercase text-emerald-700 mb-1">Tiešsaistes čati</div>
+              <div id="status-chat-text" class="text-sm font-semibold text-emerald-950">
+                Pienāk jauni čati — mājaslapā čata logs ir aktīvs un visi jaunie klientu čati nonāk tieši pie tevis.
+              </div>
+            </div>
+            <div id="status-card-email" class="rounded-xl border border-blue-200 bg-blue-50 p-4 transition">
+              <div class="text-xs font-bold uppercase text-blue-700 mb-1">E-pasta biļetes &amp; Maiņas beigas</div>
+              <div id="status-email-text" class="text-sm font-semibold text-blue-950">
+                Var apstrādāt e-pastus brīvajos brīžos starp čatiem. (Atceries: 10–15 min pirms maiņas beigām pārslēdz uz Offline!)
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Galvenās izvēlnes sadaļu pārskats -->
+        <div>
+          <h4 class="mb-3 text-base font-bold text-slate-900">Galvenās izvēlnes sadaļu pārskats</h4>
+          <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+            <div class="rounded-2xl border border-slate-200 bg-slate-50/70 p-4">
+              <div class="mb-2 text-lg">📊</div>
+              <div class="text-sm font-bold text-slate-900">Dashboard</div>
+              <p class="mt-1 text-xs text-slate-600">Dienas darba pārskats, aktīvie čati, neatbildēto biļešu skaits un SLA rādītāji.</p>
+            </div>
+            <div class="rounded-2xl border border-slate-200 bg-slate-50/70 p-4">
+              <div class="mb-2 text-lg">🎫</div>
+              <div class="text-sm font-bold text-slate-900">Tickets</div>
+              <p class="mt-1 text-xs text-slate-600">Galvenā darba zona visiem klientu e-pastiem, kontaktu formām un noslēgtajiem čatiem.</p>
+            </div>
+            <div class="rounded-2xl border border-slate-200 bg-slate-50/70 p-4">
+              <div class="mb-2 text-lg">💬</div>
+              <div class="text-sm font-bold text-slate-900">Chats</div>
+              <p class="mt-1 text-xs text-slate-600">Aktīvo tiešsaistes čatu logs un mājaslapas apmeklētāju pārskats reāllaikā.</p>
+            </div>
+            <div class="rounded-2xl border border-slate-200 bg-slate-50/70 p-4">
+              <div class="mb-2 text-lg">👥</div>
+              <div class="text-sm font-bold text-slate-900">Customers</div>
+              <p class="mt-1 text-xs text-slate-600">Klientu un uzņēmumu kontaktu datubāze ar pilnu iepriekšējās saziņas vēsturi.</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ========================================================= -->
+      <!-- 2. SADAĻA: DARBS AR E-PASTIEM UN BIĻETĒM (TICKETS)        -->
+      <!-- ========================================================= -->
+      <section id="sec-2" class="mb-12 scroll-mt-20 rounded-3xl border border-slate-200 bg-white p-6 shadow-xs sm:p-8">
+        <div class="mb-6 flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-4">
+          <div>
+            <span class="text-xs font-bold uppercase tracking-wider text-brand-600">2. sadaļa</span>
+            <h3 class="text-xl font-bold text-slate-900 sm:text-2xl">Darbs ar e-pastiem un biļetēm (Tickets)</h3>
+          </div>
+          <button type="button" data-complete="sec-2" class="complete-btn rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-100 transition">
+            Atzīmēt kā apgūtu
+          </button>
+        </div>
+
+        <!-- Interaktīva biļetes dzīves cikla shēma -->
+        <div class="mb-8">
+          <h4 class="mb-2 text-base font-bold text-slate-900">Interaktīva biļetes dzīves cikla shēma</h4>
+          <p class="mb-4 text-sm text-slate-600">Klikšķini uz jebkura no 6 biļetes statusiem, lai redzētu tā nozīmi un operatora rīcību:</p>
+
+          <div class="flex flex-wrap items-center gap-2 mb-4" id="ticket-status-buttons">
+            <button type="button" data-status="new" class="ticket-status-btn rounded-xl border-2 border-brand-500 ring-2 ring-brand-200 bg-brand-50 px-3.5 py-2 text-xs font-bold text-brand-700 transition">New (Jauna)</button>
+            <span class="text-slate-300 font-bold hidden sm:inline">→</span>
+            <button type="button" data-status="open" class="ticket-status-btn rounded-xl border-2 border-transparent bg-blue-50 px-3.5 py-2 text-xs font-bold text-blue-700 hover:border-blue-300 transition">Open (Atvērta)</button>
+            <span class="text-slate-300 font-bold hidden sm:inline">→</span>
+            <button type="button" data-status="answered" class="ticket-status-btn rounded-xl border-2 border-transparent bg-slate-100 px-3.5 py-2 text-xs font-bold text-slate-700 hover:border-slate-300 transition">Answered (Atbildēta)</button>
+            <span class="text-slate-300 font-bold hidden sm:inline">→</span>
+            <button type="button" data-status="postponed" class="ticket-status-btn rounded-xl border-2 border-transparent bg-amber-50 px-3.5 py-2 text-xs font-bold text-amber-800 hover:border-amber-300 transition">Postponed (Atlikta)</button>
+            <span class="text-slate-300 font-bold hidden sm:inline">→</span>
+            <button type="button" data-status="resolved" class="ticket-status-btn rounded-xl border-2 border-transparent bg-emerald-50 px-3.5 py-2 text-xs font-bold text-emerald-700 hover:border-emerald-300 transition">Resolved (Atrisināta)</button>
+            <span class="text-slate-300 font-bold hidden sm:inline">|</span>
+            <button type="button" data-status="spam" class="ticket-status-btn rounded-xl border-2 border-transparent bg-rose-50 px-3.5 py-2 text-xs font-bold text-rose-700 hover:border-rose-300 transition">Spam (Mēstule)</button>
+          </div>
+
+          <div id="ticket-status-panel" class="grid gap-4 rounded-2xl border border-slate-200 bg-slate-50 p-5 sm:grid-cols-2">
+            <div>
+              <div class="text-xs font-bold uppercase tracking-wider text-slate-500 mb-1">Statusa nozīme</div>
+              <p id="status-meaning" class="text-sm font-medium text-slate-900">Tikko saņemts pieteikums, ko neviens operators vēl nav atvēris.</p>
+            </div>
+            <div>
+              <div class="text-xs font-bold uppercase tracking-wider text-brand-600 mb-1">Operatora rīcība</div>
+              <p id="status-action" class="text-sm font-medium text-slate-900">Atver biļeti un sāc apstrādi vai izmanto pogu "To Solve" rindas automātiskai apstrādei.</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Galvenie darba principi kartītēs -->
+        <div>
+          <h4 class="mb-3 text-base font-bold text-slate-900">Galvenie darba principi un rīki</h4>
+          <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            <div class="rounded-2xl border border-slate-200 p-4">
+              <div class="mb-2 inline-flex items-center gap-1.5 rounded-lg bg-brand-50 px-2.5 py-1 text-xs font-bold text-brand-700">⚡ Poga "To Solve"</div>
+              <p class="text-xs leading-relaxed text-slate-600">Automātiski atver svarīgāko un steidzamāko biļeti pēc SLA prioritātēm un rindas kārtības, novēršot vieglāko biļešu manuālu atlasīšanu.</p>
+            </div>
+
+            <div class="rounded-2xl border border-rose-200 bg-rose-50/40 p-4">
+              <div class="mb-2 inline-flex items-center gap-1.5 rounded-lg bg-rose-100 px-2.5 py-1 text-xs font-bold text-rose-800">👀 Collision Detection</div>
+              <p class="text-xs leading-relaxed text-slate-700">Brīdinājums (<em>Viewing</em> / <em>Answering</em>) biļetes augšpusē, ja cits kolēģis jau to skatās vai raksta atbildi. <strong>Neatbildi šādā biļetē</strong>, lai klients nesaņemtu dubultu atbildi!</p>
+            </div>
+
+            <div class="rounded-2xl border border-amber-200 bg-amber-50/60 p-4">
+              <div class="mb-2 inline-flex items-center gap-1.5 rounded-lg bg-amber-200/80 px-2.5 py-1 text-xs font-bold text-amber-950">📝 Iekšējā piezīme "Note"</div>
+              <p class="text-xs leading-relaxed text-amber-950">Dzeltenā cilne piezīmēm komandai (piem., pirms nodošanas citai nodaļai). <strong>Klients iekšējo piezīmi nekad neredz!</strong></p>
+            </div>
+
+            <div class="rounded-2xl border border-slate-200 bg-slate-50/70 p-4">
+              <div class="mb-2 inline-flex items-center gap-1.5 rounded-lg bg-slate-200 px-2.5 py-1 text-xs font-bold text-slate-800">🔗 Merge (Apvienošana)</div>
+              <p class="text-xs leading-relaxed text-slate-600">Ja klients par vienu un to pašu jautājumu atsūtījis vairākus atsevišķus e-pastus, apvieno tos vienā biļetē, lai visa sarakste būtu vienuviet.</p>
+            </div>
+
+            <div class="rounded-2xl border border-slate-200 bg-slate-50/70 p-4">
+              <div class="mb-2 inline-flex items-center gap-1.5 rounded-lg bg-slate-200 px-2.5 py-1 text-xs font-bold text-slate-800">✂️ Split (Sadalīšana)</div>
+              <p class="text-xs leading-relaxed text-slate-600">Ja vienā e-pastā klients uzdod divus pilnīgi nesaistītus jautājumus (piem., par rēķinu un tehnisku kļūdu), sadali ziņojumu atsevišķās biļetēs.</p>
+            </div>
+
+            <div class="rounded-2xl border border-slate-200 bg-slate-50/70 p-4">
+              <div class="mb-2 inline-flex items-center gap-1.5 rounded-lg bg-slate-200 px-2.5 py-1 text-xs font-bold text-slate-800">🏷️ Tags (Birkas)</div>
+              <p class="text-xs leading-relaxed text-slate-600">Pievieno biļetei atbilstošas birkas (piem., <code class="rounded bg-white px-1.5 py-0.5 text-brand-700 border border-slate-200">atmaksa</code>, <code class="rounded bg-white px-1.5 py-0.5 text-brand-700 border border-slate-200">vip</code>), lai atvieglotu meklēšanu un atskaites.</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ========================================================= -->
+      <!-- 3. SADAĻA: TIEŠSAISTES ČATS (VIENA OPERATORA REŽĪMS)      -->
+      <!-- ========================================================= -->
+      <section id="sec-3" class="mb-12 scroll-mt-20 rounded-3xl border border-slate-200 bg-white p-6 shadow-xs sm:p-8">
+        <div class="mb-6 flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-4">
+          <div>
+            <div class="flex flex-wrap items-center gap-2 mb-1">
+              <span class="text-xs font-bold uppercase tracking-wider text-brand-600">3. sadaļa</span>
+              <span class="rounded-full bg-brand-100 px-2.5 py-0.5 text-xs font-bold text-brand-700">Viena operatora režīms</span>
+            </div>
+            <h3 class="text-xl font-bold text-slate-900 sm:text-2xl">Tiešsaistes čats (Live Chat)</h3>
+          </div>
+          <button type="button" data-complete="sec-3" class="complete-btn rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-100 transition">
+            Atzīmēt kā apgūtu
+          </button>
+        </div>
+
+        <div class="mb-6 rounded-2xl border border-brand-200 bg-brand-50 p-4 text-sm text-brand-900">
+          <strong>Svarīgi:</strong> Pie tiešsaistes čata strādā <strong>tikai viens operators</strong>, tāpēc čatu pārsūtīšana (<em>Transfer Chat</em>) un automātiskā sadale starp operatoriem <strong>netiek izmantota</strong>. Visi ienākošie čati nonāk tieši pie tevis.
+        </div>
+
+        <!-- Soli pa solim darba plūsma (5 soļi) -->
+        <div class="mb-8">
+          <h4 class="mb-3 text-base font-bold text-slate-900">Soli pa solim darba plūsma (Klikšķini uz soļa)</h4>
+          <div class="grid gap-2.5 sm:grid-cols-5 mb-4" id="chat-flow-steps">
+            <button type="button" data-step="1" class="chat-step-btn rounded-xl border-2 border-brand-500 bg-brand-50 p-3 text-left transition">
+              <div class="text-xs font-bold text-brand-600">1. solis</div>
+              <div class="text-xs font-bold text-slate-900 mt-0.5">Čata pieņemšana</div>
+            </button>
+            <button type="button" data-step="2" class="chat-step-btn rounded-xl border-2 border-transparent bg-slate-100 p-3 text-left hover:border-slate-300 transition">
+              <div class="text-xs font-bold text-slate-500">2. solis</div>
+              <div class="text-xs font-bold text-slate-900 mt-0.5">Real-time typing</div>
+            </button>
+            <button type="button" data-step="3" class="chat-step-btn rounded-xl border-2 border-transparent bg-slate-100 p-3 text-left hover:border-slate-300 transition">
+              <div class="text-xs font-bold text-slate-500">3. solis</div>
+              <div class="text-xs font-bold text-slate-900 mt-0.5">Vairākas cilnes</div>
+            </button>
+            <button type="button" data-step="4" class="chat-step-btn rounded-xl border-2 border-transparent bg-slate-100 p-3 text-left hover:border-slate-300 transition">
+              <div class="text-xs font-bold text-slate-500">4. solis</div>
+              <div class="text-xs font-bold text-slate-900 mt-0.5">Pārcelšana uz e-pastu</div>
+            </button>
+            <button type="button" data-step="5" class="chat-step-btn rounded-xl border-2 border-transparent bg-slate-100 p-3 text-left hover:border-slate-300 transition">
+              <div class="text-xs font-bold text-slate-500">5. solis</div>
+              <div class="text-xs font-bold text-slate-900 mt-0.5">Čata noslēgšana</div>
+            </button>
+          </div>
+          <div id="chat-step-detail" class="rounded-2xl border border-slate-200 bg-slate-50 p-4 text-sm text-slate-700 leading-relaxed">
+            <strong>1. Čata pieņemšana (Pick up):</strong> Kad mājaslapas apmeklētājs uzsāk čatu, parādās paziņojums ar skaņas signālu. Noklikšķini <strong>Pick up</strong>, lai uzsāktu sarunu. Labajā panelī uzreiz redzēsi klienta atrašanās vietu (URL) mājaslapā.
+          </div>
+        </div>
+
+        <!-- Interaktīva mini čata simulācija -->
+        <div class="rounded-2xl border border-slate-200 bg-slate-900 p-4 sm:p-5 text-white shadow-md">
+          <div class="mb-3 flex flex-wrap items-center justify-between gap-2">
+            <div class="text-xs font-bold uppercase tracking-wider text-brand-200">Interaktīva mini čata simulācija: 2 aktīvas cilnes &amp; Real-time typing view</div>
+            <button type="button" id="sim-typing-btn" class="rounded-lg bg-brand-600 px-3 py-1.5 text-xs font-bold text-white hover:bg-brand-500 transition">
+              ▶ Demonstrēt klienta rakstīšanu
+            </button>
+          </div>
+
+          <!-- Augšējās čatu cilnes -->
+          <div class="flex flex-wrap gap-2 border-b border-slate-700 pb-3 mb-4">
+            <button type="button" data-sim-tab="0" class="sim-tab-btn flex items-center gap-2 rounded-lg bg-slate-800 border border-brand-500 px-3 py-2 text-xs font-semibold text-white">
+              <span class="h-2 w-2 rounded-full bg-emerald-400"></span>
+              1. cilne: Jānis B. (Pasūtījums)
+            </button>
+            <button type="button" data-sim-tab="1" class="sim-tab-btn flex items-center gap-2 rounded-lg bg-slate-800/60 border border-slate-700 px-3 py-2 text-xs font-semibold text-slate-300 hover:bg-slate-800">
+              <span class="h-2 w-2 rounded-full bg-brand-500 animate-pulse-dot"></span>
+              2. cilne: Anna K. (Jauna ziņa!)
+            </button>
+          </div>
+
+          <!-- Čata satura logs -->
+          <div class="rounded-xl bg-slate-800 p-4 space-y-3">
+            <div class="flex items-center justify-between text-xs text-slate-400 border-b border-slate-700 pb-2">
+              <span id="sim-client-name" class="font-semibold text-white">Klients: Jānis B.</span>
+              <span id="sim-client-url">URL: /katalogs/grozs</span>
+            </div>
+
+            <div id="sim-messages" class="space-y-2.5 text-sm min-h-[64px]">
+              <div class="max-w-md rounded-xl bg-slate-700 px-3.5 py-2 text-slate-100">
+                Labdien! Vai varu apmaksāt pasūtījumu ar pārskaitījumu?
+              </div>
+            </div>
+
+            <!-- Real-time typing priekšskatījums -->
+            <div id="sim-typing-box" class="hidden rounded-xl border border-dashed border-brand-400/70 bg-brand-500/10 px-3.5 py-2.5 text-xs text-brand-200">
+              <div class="font-bold text-brand-300 mb-0.5">👁 Real-time typing view (klients raksta, bet vēl nav nosūtījis):</div>
+              <div id="sim-typing-text" class="italic text-white"></div>
+              <div class="mt-1.5 text-[11px] text-amber-300">
+                Noteikums: Sagatavo atbildi laikus, bet <strong>neatbildi pirms klients nav nosūtījis savu ziņu</strong>!
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ========================================================= -->
+      <!-- 4. SADAĻA: SAGATAVOTĀS ATBILDES (CANNED MESSAGES — 10)     -->
+      <!-- ========================================================= -->
+      <section id="sec-4" class="mb-12 scroll-mt-20 rounded-3xl border border-slate-200 bg-white p-6 shadow-xs sm:p-8">
+        <div class="mb-6 flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-4">
+          <div>
+            <span class="text-xs font-bold uppercase tracking-wider text-brand-600">4. sadaļa</span>
+            <h3 class="text-xl font-bold text-slate-900 sm:text-2xl">Sagatavotās atbildes (Canned Messages)</h3>
+          </div>
+          <button type="button" data-complete="sec-4" class="complete-btn rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-100 transition">
+            Atzīmēt kā apgūtu
+          </button>
+        </div>
+
+        <p class="mb-4 text-sm text-slate-600">
+          Visi 10 standarta atbilžu paraugi darbam ar tiešsaistes čatu un e-pastiem. Filtrē pēc kanāla un ar vienu klikšķi nokopē nepieciešamo sagatavi (pirms nosūtīšanas aizpildi tekstā norādītos laukus <code class="rounded bg-slate-100 px-1.5 py-0.5 text-xs text-brand-700">[iekavās]</code>):
+        </p>
+
+        <!-- Kanāla filtra pogas -->
+        <div class="mb-5 flex flex-wrap items-center gap-2" id="canned-filters">
+          <button type="button" data-filter="all" class="canned-filter-btn rounded-xl bg-slate-900 px-4 py-2 text-xs font-bold text-white transition">
+            Visas (10)
+          </button>
+          <button type="button" data-filter="Čats" class="canned-filter-btn rounded-xl border border-slate-200 bg-white px-4 py-2 text-xs font-bold text-slate-700 hover:bg-slate-100 transition">
+            💬 Čats (6)
+          </button>
+          <button type="button" data-filter="E-pasts" class="canned-filter-btn rounded-xl border border-slate-200 bg-white px-4 py-2 text-xs font-bold text-slate-700 hover:bg-slate-100 transition">
+            ✉️ E-pasts (4)
+          </button>
+        </div>
+
+        <!-- Sagatavoto atbilžu saraksts -->
+        <div id="canned-list" class="grid gap-3 sm:grid-cols-2"></div>
+      </section>
+
+      <!-- ========================================================= -->
+      <!-- 5. SADAĻA: KONTROLSARAKSTS UN 7 JAUTĀJUMU TESTS           -->
+      <!-- ========================================================= -->
+      <section id="sec-5" class="mb-12 scroll-mt-20 rounded-3xl border border-slate-200 bg-white p-6 shadow-xs sm:p-8">
+        <div class="mb-6 flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-4">
+          <div>
+            <span class="text-xs font-bold uppercase tracking-wider text-brand-600">5. sadaļa</span>
+            <h3 class="text-xl font-bold text-slate-900 sm:text-2xl">Ikdienas kontrolsaraksts un zināšanu tests</h3>
+          </div>
+          <button type="button" data-complete="sec-5" class="complete-btn rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-100 transition">
+            Atzīmēt kā apgūtu
+          </button>
+        </div>
+
+        <!-- 5A: Operatora ikdienas kontrolsaraksts -->
+        <div class="mb-10">
+          <div class="mb-3 flex flex-wrap items-center justify-between gap-2">
+            <h4 class="text-base font-bold text-slate-900">Operatora ikdienas kontrolsaraksts</h4>
+            <button type="button" id="reset-checklist-btn" class="rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-600 hover:bg-slate-100 transition">
+              Notīrīt atzīmes
+            </button>
+          </div>
+
+          <div class="mb-5 rounded-2xl bg-slate-50 p-4 border border-slate-200">
+            <div class="mb-2 flex items-center justify-between text-xs font-bold">
+              <span class="text-slate-700">Maiņas kontrolsaraksta izpilde</span>
+              <span id="checklist-pct" class="text-brand-600">0%</span>
+            </div>
+            <div class="h-2.5 w-full overflow-hidden rounded-full bg-slate-200">
+              <div id="checklist-bar" class="h-full w-0 rounded-full bg-emerald-500 transition-all duration-300"></div>
+            </div>
+          </div>
+
+          <div class="grid gap-5 md:grid-cols-3">
+            <!-- Maiņas sākumā -->
+            <div class="rounded-2xl border border-slate-200 p-4">
+              <h5 class="mb-3 text-sm font-bold text-slate-900 flex items-center gap-2">
+                <span class="h-2.5 w-2.5 rounded-full bg-blue-500"></span> Maiņas sākumā
+              </h5>
+              <div class="space-y-2.5 text-xs text-slate-700">
+                <label class="flex items-start gap-2.5 cursor-pointer">
+                  <input type="checkbox" class="checklist-item mt-0.5 h-4 w-4 rounded border-slate-300 text-brand-600 focus:ring-brand-500" />
+                  <span>Pieslēgties LiveAgent un pārbaudīt aktīvās nodaļas.</span>
+                </label>
+                <label class="flex items-start gap-2.5 cursor-pointer">
+                  <input type="checkbox" class="checklist-item mt-0.5 h-4 w-4 rounded border-slate-300 text-brand-600 focus:ring-brand-500" />
+                  <span>Ieslēgt <strong>Online</strong> statusu čatam (1 operatora režīms).</span>
+                </label>
+                <label class="flex items-start gap-2.5 cursor-pointer">
+                  <input type="checkbox" class="checklist-item mt-0.5 h-4 w-4 rounded border-slate-300 text-brand-600 focus:ring-brand-500" />
+                  <span>Pārskatīt <strong>Postponed</strong>, <strong>Open</strong> un steidzamās SLA biļetes.</span>
+                </label>
+              </div>
+            </div>
+
+            <!-- Maiņas laikā -->
+            <div class="rounded-2xl border border-slate-200 p-4">
+              <h5 class="mb-3 text-sm font-bold text-slate-900 flex items-center gap-2">
+                <span class="h-2.5 w-2.5 rounded-full bg-brand-500"></span> Maiņas laikā
+              </h5>
+              <div class="space-y-2.5 text-xs text-slate-700">
+                <label class="flex items-start gap-2.5 cursor-pointer">
+                  <input type="checkbox" class="checklist-item mt-0.5 h-4 w-4 rounded border-slate-300 text-brand-600 focus:ring-brand-500" />
+                  <span>Apkalpot ienākošos čatus (atbildes laiks līdz 1–2 min).</span>
+                </label>
+                <label class="flex items-start gap-2.5 cursor-pointer">
+                  <input type="checkbox" class="checklist-item mt-0.5 h-4 w-4 rounded border-slate-300 text-brand-600 focus:ring-brand-500" />
+                  <span>Brīvajos brīžos apstrādāt e-pastus ar pogu <strong>To Solve</strong>.</span>
+                </label>
+                <label class="flex items-start gap-2.5 cursor-pointer">
+                  <input type="checkbox" class="checklist-item mt-0.5 h-4 w-4 rounded border-slate-300 text-brand-600 focus:ring-brand-500" />
+                  <span>Pirms biļetes slēgšanas pievienot birkas (<em>Tags</em>) un korektu statusu.</span>
+                </label>
+              </div>
+            </div>
+
+            <!-- Maiņas noslēgumā -->
+            <div class="rounded-2xl border border-slate-200 p-4">
+              <h5 class="mb-3 text-sm font-bold text-slate-900 flex items-center gap-2">
+                <span class="h-2.5 w-2.5 rounded-full bg-emerald-500"></span> Maiņas noslēgumā
+              </h5>
+              <div class="space-y-2.5 text-xs text-slate-700">
+                <label class="flex items-start gap-2.5 cursor-pointer">
+                  <input type="checkbox" class="checklist-item mt-0.5 h-4 w-4 rounded border-slate-300 text-brand-600 focus:ring-brand-500" />
+                  <span><strong>10–15 min pirms beigām</strong> pārslēgt čatu uz <strong>Offline</strong>, lai pabeigtu iesāktās sarunas.</span>
+                </label>
+                <label class="flex items-start gap-2.5 cursor-pointer">
+                  <input type="checkbox" class="checklist-item mt-0.5 h-4 w-4 rounded border-slate-300 text-brand-600 focus:ring-brand-500" />
+                  <span>Nepabeigtajām biļetēm pievienot iekšējo piezīmi (<em>Note</em>).</span>
+                </label>
+                <label class="flex items-start gap-2.5 cursor-pointer">
+                  <input type="checkbox" class="checklist-item mt-0.5 h-4 w-4 rounded border-slate-300 text-brand-600 focus:ring-brand-500" />
+                  <span>Pārliecināties, ka visi aktīvie čati ir korekti noslēgti ar <strong>End Chat</strong>.</span>
+                </label>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 5B: Interaktīvs 7 jautājumu zināšanu tests -->
+        <div class="border-t border-slate-100 pt-8">
+          <div class="mb-4">
+            <h4 class="text-base font-bold text-slate-900">Zināšanu pārbaudes tests (7 jautājumi)</h4>
+            <p class="text-xs text-slate-600">Izvēlies pareizo atbildi katram jautājumam, lai saņemtu tūlītēju pārbaudi un skaidrojumu:</p>
+          </div>
+
+          <div id="quiz-container" class="space-y-4"></div>
+
+          <!-- Testa rezultāts -->
+          <div id="quiz-result" class="mt-6 hidden rounded-2xl border border-brand-200 bg-brand-50 p-5 text-center">
+            <div class="text-lg font-extrabold text-slate-900" id="quiz-score-text"></div>
+            <p class="mt-1 text-sm text-slate-600" id="quiz-score-sub"></p>
+            <button type="button" id="quiz-restart-btn" class="mt-4 rounded-xl bg-brand-600 px-5 py-2.5 text-xs font-bold text-white hover:bg-brand-700 transition">
+              Atkārtot testu
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Kājene -->
+      <footer class="rounded-3xl border border-slate-200 bg-white p-6 text-center text-sm text-slate-600 shadow-xs">
+        <p class="font-medium text-slate-800">Vajadzīga padziļināta tehniskā dokumentācija vai video pamācības?</p>
+        <p class="mt-1">
+          Apmeklē oficiālo LiveAgent atbalsta portālu:
+          <a href="https://support.liveagent.com/" target="_blank" rel="noopener noreferrer" class="font-bold text-brand-600 underline hover:text-brand-700">
+            https://support.liveagent.com/
+          </a>
+        </p>
+      </footer>
+    </main>
+  </div>
+
+  <script>
+    // =========================================================
+    // 1. NAVIGĀCIJA UN PROGRESA IZSEKOŠANA
+    // =========================================================
+    const sections = [
+      { id: 'sec-1', label: '1. Sākums un pārskats' },
+      { id: 'sec-2', label: '2. E-pasti un biļetes' },
+      { id: 'sec-3', label: '3. Tiešsaistes čats (1 op.)' },
+      { id: 'sec-4', label: '4. Sagatavotās atbildes' },
+      { id: 'sec-5', label: '5. Kontrolsaraksts & Tests' },
+    ];
+
+    const completedSections = new Set();
+
+    function renderNavLinks() {
+      const desktopNav = document.getElementById('desktop-nav-links');
+      const mobileNav = document.getElementById('mobile-nav-links');
+      const html = sections.map(sec => {
+        const done = completedSections.has(sec.id);
+        return `
+          <a href="#${sec.id}" class="nav-link flex items-center justify-between rounded-xl px-3.5 py-2.5 font-medium text-slate-700 hover:bg-slate-100 transition">
+            <span>${sec.label}</span>
+            <span class="text-xs font-bold ${done ? 'text-emerald-600' : 'text-slate-300'}">${done ? '✓' : '○'}</span>
+          </a>
+        `;
+      }).join('');
+      desktopNav.innerHTML = html;
+      mobileNav.innerHTML = html;
+
+      mobileNav.querySelectorAll('a').forEach(link => {
+        link.addEventListener('click', () => {
+          document.getElementById('mobile-drawer').classList.add('hidden');
+        });
+      });
+    }
+
+    function updateOverallProgress() {
+      const count = completedSections.size;
+      const pct = Math.round((count / sections.length) * 100);
+      document.getElementById('sidebar-progress-pct').textContent = pct + '%';
+      document.getElementById('sidebar-progress-bar').style.width = pct + '%';
+      document.getElementById('sidebar-progress-count').textContent = `${count} no ${sections.length} sadaļām apgūtas`;
+      document.getElementById('mobile-progress-text').textContent = `Apgūts: ${count} / ${sections.length}`;
+      renderNavLinks();
+    }
+
+    document.querySelectorAll('.complete-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const secId = btn.dataset.complete;
+        if (completedSections.has(secId)) {
+          completedSections.delete(secId);
+          btn.textContent = 'Atzīmēt kā apgūtu';
+          btn.className = 'complete-btn rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-100 transition';
+        } else {
+          completedSections.add(secId);
+          btn.textContent = '✓ Apgūts';
+          btn.className = 'complete-btn rounded-xl border border-emerald-200 bg-emerald-50 px-3.5 py-2 text-xs font-semibold text-emerald-700 transition';
+        }
+        updateOverallProgress();
+      });
+    });
+
+    // Mobilā izvēlne
+    const mobileDrawer = document.getElementById('mobile-drawer');
+    document.getElementById('mobile-menu-btn').addEventListener('click', () => mobileDrawer.classList.remove('hidden'));
+    document.getElementById('mobile-close-btn').addEventListener('click', () => mobileDrawer.classList.add('hidden'));
+    document.getElementById('mobile-drawer-backdrop').addEventListener('click', () => mobileDrawer.classList.add('hidden'));
+
+    renderNavLinks();
+
+    // =========================================================
+    // 2. VIENOTĀS IESŪTNES INTERAKTĪVĀ SHĒMA
+    // =========================================================
+    const channelData = {
+      email: {
+        tag: 'E-pasta plūsma',
+        title: 'Automātiska biļetes izveide',
+        desc: 'Katrs ienākošais e-pasts automātiski izveido biļeti ar statusu New. Ja klients atbild uz esošu saraksti, ziņa pievienojas tai pašai biļetei.',
+      },
+      chat: {
+        tag: 'Tiešsaistes čats',
+        title: 'Reāllaika saruna + biļetes ieraksts',
+        desc: 'Čats tiek apkalpots reāllaikā viena operatora režīmā, un visa sarunas vēsture automātiski saglabājas kā biļete.',
+      },
+      form: {
+        tag: 'Kontaktu formas',
+        title: 'Strukturēti klientu pieteikumi',
+        desc: 'Mājaslapā aizpildītās kontaktu formas nonāk biļešu sarakstā ar jau aizpildītiem klienta datiem un tematu.',
+      },
+    };
+
+    document.querySelectorAll('.channel-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.channel-btn').forEach(b => {
+          b.classList.remove('border-brand-500');
+          b.classList.add('border-transparent');
+        });
+        btn.classList.remove('border-transparent');
+        btn.classList.add('border-brand-500');
+
+        const info = channelData[btn.dataset.channel];
+        document.getElementById('channel-detail-tag').textContent = info.tag;
+        document.getElementById('channel-detail-title').textContent = info.title;
+        document.getElementById('channel-detail-desc').textContent = info.desc;
+      });
+    });
+
+    // =========================================================
+    // 3. OPERATORA STATUSA SLĒDZIS (ONLINE VS OFFLINE)
+    // =========================================================
+    const btnOnline = document.getElementById('status-btn-online');
+    const btnOffline = document.getElementById('status-btn-offline');
+    const cardChat = document.getElementById('status-card-chat');
+    const textChat = document.getElementById('status-chat-text');
+    const textEmail = document.getElementById('status-email-text');
+
+    btnOnline.addEventListener('click', () => {
+      btnOnline.className = 'rounded-lg bg-emerald-600 px-4 py-2 text-xs font-bold text-white shadow-xs transition';
+      btnOffline.className = 'rounded-lg px-4 py-2 text-xs font-bold text-slate-600 hover:text-slate-900 transition';
+      cardChat.className = 'rounded-xl border border-emerald-200 bg-emerald-50 p-4 transition';
+      textChat.textContent = 'Pienāk jauni čati — mājaslapā čata logs ir aktīvs un visi jaunie klientu čati nonāk tieši pie tevis.';
+      textEmail.textContent = 'Var apstrādāt e-pastus brīvajos brīžos starp čatiem. (Atceries: 10–15 min pirms maiņas beigām pārslēdz uz Offline!)';
+    });
+
+    btnOffline.addEventListener('click', () => {
+      btnOffline.className = 'rounded-lg bg-slate-800 px-4 py-2 text-xs font-bold text-white shadow-xs transition';
+      btnOnline.className = 'rounded-lg px-4 py-2 text-xs font-bold text-slate-600 hover:text-slate-900 transition';
+      cardChat.className = 'rounded-xl border border-slate-200 bg-slate-100 p-4 transition';
+      textChat.textContent = 'Jauni čati nepienāk (mājaslapā klientam rādās bezsaistes forma). Jāieslēdz 10–15 min pirms maiņas beigām.';
+      textEmail.textContent = 'Var netraucēti apstrādāt e-pasta biļetes un pabeigt iesāktos darbus.';
+    });
+
+    // =========================================================
+    // 4. BIĻETES DZĪVES CIKLA STATUSI
+    // =========================================================
+    const ticketStatuses = {
+      new: {
+        meaning: 'Tikko saņemts pieteikums, ko neviens operators vēl nav atvēris.',
+        action: 'Atver biļeti un sāc apstrādi vai izmanto pogu "To Solve" rindas automātiskai apstrādei.',
+      },
+      open: {
+        meaning: 'Biļete ir apskatīta vai klients ir atsūtījis jaunu atbildi uz esošu saraksti.',
+        action: 'Nepieciešama operatora atbilde vai tālāka darbība.',
+      },
+      answered: {
+        meaning: 'Operators ir nosūtījis atbildi un gaida klienta reakciju.',
+        action: 'Nav jādara nekas; ja klients atbildēs, statuss automātiski mainīsies uz Open.',
+      },
+      postponed: {
+        meaning: 'Biļete uz laiku ir izņemta no aktīvās rindas (piem., gaidot informāciju no citas nodaļas).',
+        action: 'Iestati atgādinājuma laiku — kad tas pienāks, biļete atgriezīsies kā Open.',
+      },
+      resolved: {
+        meaning: 'Jautājums ir pilnībā atrisināts un slēgts.',
+        action: 'Biļete ir pabeigta. Ja klients tomēr uzrakstīs vēlreiz, tā atkal atvērsies.',
+      },
+      spam: {
+        meaning: 'Nevēlams e-pasts, reklāma vai mēstule.',
+        action: 'Atzīmē kā Spam, lai netraucētu darba plūsmu un statistiku.',
+      },
+    };
+
+    document.querySelectorAll('.ticket-status-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.ticket-status-btn').forEach(b => {
+          b.classList.remove('border-brand-500', 'ring-2', 'ring-brand-200');
+          b.classList.add('border-transparent');
+        });
+        btn.classList.remove('border-transparent');
+        btn.classList.add('border-brand-500', 'ring-2', 'ring-brand-200');
+
+        const data = ticketStatuses[btn.dataset.status];
+        document.getElementById('status-meaning').textContent = data.meaning;
+        document.getElementById('status-action').textContent = data.action;
+      });
+    });
+
+    // =========================================================
+    // 5. ČATA APSTRĀDES PLŪSMA (5 SOĻI) & SIMULĀCIJA
+    // =========================================================
+    const chatSteps = {
+      1: '<strong>1. Čata pieņemšana (Pick up):</strong> Kad mājaslapas apmeklētājs uzsāk čatu, parādās paziņojums ar skaņas signālu. Noklikšķini <strong>Pick up</strong>, lai uzsāktu sarunu. Labajā panelī uzreiz redzēsi klienta atrašanās vietu (URL) mājaslapā.',
+      2: '<strong>2. Real-time typing view:</strong> Redzi klienta tekstu pirms nosūtīšanas (pirms Enter nospiešanas). Izmanto to, lai laikus sameklētu informāciju, bet <strong>neatbildi pirms klients nav nosūtījis savu ziņu</strong>.',
+      3: '<strong>3. Vairāku ciļņu pārvaldība:</strong> Katrs aktīvais čats augšējā joslā ir atsevišķa cilne. Ja klients atsūta ziņu, cilne mirgo. Centies neatstāt klientu bez atbildes ilgāk par <strong>1–2 minūtēm</strong> (vajadzības gadījumā izmanto <code class="rounded bg-white px-1 py-0.5 text-brand-700 border border-slate-200">/gaidit</code>).',
+      4: '<strong>4. Sarežģītu jautājumu pārcelšana uz e-pastu:</strong> Tā kā čatā nav cita operatora, ja nepieciešama citas nodaļas iesaiste, izmanto <code class="rounded bg-white px-1 py-0.5 text-brand-700 border border-slate-200">/turpinasim_epasta</code>, noslēdz čatu ar <strong>End Chat</strong> un tālāk pārsūti izveidoto biļeti e-pasta režīmā (<strong>Transfer</strong> / <strong>Forward</strong>).',
+      5: '<strong>5. Čata noslēgšana:</strong> Kad jautājums ir atrisināts, noklikšķini <strong>End Chat</strong>, pievieno atbilstošās birkas (<em>Tags</em>) un nomaini biļetes statusu uz <strong>Resolved</strong>.',
+    };
+
+    document.querySelectorAll('.chat-step-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.chat-step-btn').forEach(b => {
+          b.className = 'chat-step-btn rounded-xl border-2 border-transparent bg-slate-100 p-3 text-left hover:border-slate-300 transition';
+        });
+        btn.className = 'chat-step-btn rounded-xl border-2 border-brand-500 bg-brand-50 p-3 text-left transition';
+        document.getElementById('chat-step-detail').innerHTML = chatSteps[btn.dataset.step];
+      });
+    });
+
+    // Mini čata simulācija
+    const simChats = [
+      {
+        name: 'Klients: Jānis B.',
+        url: 'URL: /katalogs/grozs',
+        msg: 'Labdien! Vai varu apmaksāt pasūtījumu ar pārskaitījumu?',
+        typing: 'Man vajadzētu arī rēķinu uz uzņēmuma rekvizītiem...',
+      },
+      {
+        name: 'Klients: Anna K.',
+        url: 'URL: /piegade',
+        msg: 'Sveiki! Cik ilgā laikā parasti pienāk pakomāta sūtījums uz Liepāju?',
+        typing: 'Pasūtījuma numurs ir #48291, vai tas jau ir izsūtīts?',
+      },
+    ];
+    let activeSimTab = 0;
+    let typingInterval = null;
+
+    function loadSimTab(idx) {
+      activeSimTab = idx;
+      clearInterval(typingInterval);
+      document.getElementById('sim-typing-box').classList.add('hidden');
+      const chat = simChats[idx];
+      document.getElementById('sim-client-name').textContent = chat.name;
+      document.getElementById('sim-client-url').textContent = chat.url;
+      document.getElementById('sim-messages').innerHTML = `
+        <div class="max-w-md rounded-xl bg-slate-700 px-3.5 py-2 text-slate-100">${chat.msg}</div>
+      `;
+      document.querySelectorAll('.sim-tab-btn').forEach((b, i) => {
+        if (i === idx) {
+          b.className = 'sim-tab-btn flex items-center gap-2 rounded-lg bg-slate-800 border border-brand-500 px-3 py-2 text-xs font-semibold text-white';
+        } else {
+          b.className = 'sim-tab-btn flex items-center gap-2 rounded-lg bg-slate-800/60 border border-slate-700 px-3 py-2 text-xs font-semibold text-slate-300 hover:bg-slate-800';
+        }
+      });
+    }
+
+    document.querySelectorAll('.sim-tab-btn').forEach(btn => {
+      btn.addEventListener('click', () => loadSimTab(Number(btn.dataset.simTab)));
+    });
+
+    document.getElementById('sim-typing-btn').addEventListener('click', () => {
+      clearInterval(typingInterval);
+      const box = document.getElementById('sim-typing-box');
+      const textEl = document.getElementById('sim-typing-text');
+      const fullText = simChats[activeSimTab].typing;
+      box.classList.remove('hidden');
+      textEl.textContent = '';
+      let i = 0;
+      typingInterval = setInterval(() => {
+        if (i < fullText.length) {
+          textEl.textContent += fullText[i];
+          i++;
+        } else {
+          clearInterval(typingInterval);
+        }
+      }, 45);
+    });
+
+    // =========================================================
+    // 6. SAGATAVOTĀS ATBILDES (VISI 10 PARAUGI) & FILTRĒŠANA
+    // =========================================================
+    const cannedMessages = [
+      {
+        cmd: '/sveiki',
+        channel: 'Čats',
+        text: 'Sveicināti! Kā varu Jums šodien palīdzēt?',
+      },
+      {
+        cmd: '/gaidit',
+        channel: 'Čats',
+        text: 'Lūdzu, uzgaidiet 1–2 minūtes, kamēr pārbaudu šo informāciju sistēmā.',
+      },
+      {
+        cmd: '/neaktivs',
+        channel: 'Čats',
+        text: 'Šķiet, ka šobrīd neesat pie ekrāna. Lai čats nepaliktu atvērts, es to uz laiku noslēgšu, bet Jūs jebkurā brīdī varat uzrakstīt mums vēlreiz!',
+      },
+      {
+        cmd: '/vel_kas',
+        channel: 'Čats',
+        text: 'Vai varu Jums palīdzēt vēl ar kādu jautājumu?',
+      },
+      {
+        cmd: '/paldies',
+        channel: 'Čats',
+        text: 'Paldies par saziņu! Lai Jums jauka diena! Ja radīsies papildu jautājumi, droši rakstiet mums vēlreiz.',
+      },
+      {
+        cmd: '/turpinasim_epasta',
+        channel: 'Čats',
+        text: 'Lai šo jautājumu rūpīgi pārbaudītu un sniegtu precīzu atbildi, turpināsim saziņu e-pastā uz adresi [klienta e-pasts]. Tiklīdz būs jaunumi, sazināšos ar Jums.',
+      },
+      {
+        cmd: '/sanemts',
+        channel: 'E-pasts',
+        text: 'Labdien, [Vārds]! Paldies par Jūsu ziņu. Esam saņēmuši Jūsu pieteikumu un šobrīd to izskatām. Sazināsimies ar Jums, tiklīdz būs sagatavota atbilde.',
+      },
+      {
+        cmd: '/precizejums',
+        channel: 'E-pasts',
+        text: 'Labdien, [Vārds]! Lai varētu ātrāk atrisināt Jūsu jautājumu, lūdzu, precizējiet [pasūtījuma numuru / ekrānuzņēmumu / konta e-pastu]. Gaidīšu Jūsu ziņu!',
+      },
+      {
+        cmd: '/nodots_nodalai',
+        channel: 'E-pasts',
+        text: 'Labdien, [Vārds]! Jūsu pieteikums ir nodots atbildīgajai komandai padziļinātai pārbaudei. Tiklīdz saņemsim atbildi, nekavējoties Jūs informēsim.',
+      },
+      {
+        cmd: '/atrisinats',
+        channel: 'E-pasts',
+        text: 'Labdien, [Vārds]! Priecājamies informēt, ka Jūsu jautājums ir atrisināts: [īss skaidrojums]. Ja nepieciešama papildu palīdzība, droši atbildiet uz šo e-pastu.',
+      },
+    ];
+
+    function showToast(msg) {
+      const toast = document.getElementById('toast');
+      document.getElementById('toast-msg').textContent = msg;
+      toast.classList.remove('hidden');
+      toast.classList.add('flex');
+      setTimeout(() => {
+        toast.classList.add('hidden');
+        toast.classList.remove('flex');
+      }, 2200);
+    }
+
+    function copyTextToClipboard(text, label) {
+      const temp = document.createElement('textarea');
+      temp.value = text;
+      temp.style.position = 'fixed';
+      temp.style.opacity = '0';
+      document.body.appendChild(temp);
+      temp.select();
+      try {
+        document.execCommand('copy');
+        showToast(`Nokopēts (${label})!`);
+      } catch (e) {
+        showToast('Neizdevās nokopēt tekstu.');
+      }
+      document.body.removeChild(temp);
+    }
+
+    function renderCannedMessages(filter = 'all') {
+      const list = document.getElementById('canned-list');
+      const filtered = filter === 'all' ? cannedMessages : cannedMessages.filter(m => m.channel === filter);
+
+      list.innerHTML = filtered.map((item, idx) => {
+        const badgeClass = item.channel === 'Čats'
+          ? 'bg-brand-50 text-brand-700 border-brand-200'
+          : 'bg-blue-50 text-blue-700 border-blue-200';
+        return `
+          <div class="flex flex-col justify-between rounded-2xl border border-slate-200 bg-slate-50/70 p-4 transition hover:border-slate-300">
+            <div>
+              <div class="mb-2 flex items-center justify-between gap-2">
+                <code class="rounded-lg bg-slate-900 px-2.5 py-1 text-xs font-bold text-white">${item.cmd}</code>
+                <span class="rounded-full border px-2.5 py-0.5 text-[11px] font-bold ${badgeClass}">${item.channel}</span>
+              </div>
+              <p class="text-xs leading-relaxed text-slate-700">${item.text}</p>
+            </div>
+            <div class="mt-3 pt-2.5 border-t border-slate-200/80 flex justify-end">
+              <button type="button" data-copy-idx="${idx}" data-filter-active="${filter}" class="copy-canned-item-btn inline-flex items-center gap-1.5 rounded-xl bg-white border border-slate-200 px-3 py-1.5 text-xs font-bold text-slate-800 hover:bg-brand-600 hover:text-white hover:border-brand-600 transition">
+                Kopēt
+              </button>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      list.querySelectorAll('.copy-canned-item-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const item = filtered[Number(btn.dataset.copyIdx)];
+          copyTextToClipboard(item.text, item.cmd);
+        });
+      });
+    }
+
+    document.querySelectorAll('.canned-filter-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.canned-filter-btn').forEach(b => {
+          b.className = 'canned-filter-btn rounded-xl border border-slate-200 bg-white px-4 py-2 text-xs font-bold text-slate-700 hover:bg-slate-100 transition';
+        });
+        btn.className = 'canned-filter-btn rounded-xl bg-slate-900 px-4 py-2 text-xs font-bold text-white transition';
+        renderCannedMessages(btn.dataset.filter);
+      });
+    });
+
+    renderCannedMessages('all');
+
+    // =========================================================
+    // 7. IKDIENAS KONTROLSARAKSTS
+    // =========================================================
+    const checklistItems = document.querySelectorAll('.checklist-item');
+    function updateChecklist() {
+      const total = checklistItems.length;
+      const checked = Array.from(checklistItems).filter(i => i.checked).length;
+      const pct = Math.round((checked / total) * 100);
+      document.getElementById('checklist-pct').textContent = pct + '%';
+      document.getElementById('checklist-bar').style.width = pct + '%';
+    }
+    checklistItems.forEach(item => item.addEventListener('change', updateChecklist));
+    document.getElementById('reset-checklist-btn').addEventListener('click', () => {
+      checklistItems.forEach(item => (item.checked = false));
+      updateChecklist();
+      showToast('Kontrolsaraksts notīrīts');
+    });
+
+    // =========================================================
+    // 8. INTERAKTĪVS 7 JAUTĀJUMU ZINĀŠANU TESTS
+    // =========================================================
+    const quizQuestions = [
+      {
+        q: '1. Kāda ir galvenā atšķirība starp biļetes statusiem Open un Answered?',
+        options: [
+          'Open nozīmē, ka biļete gaida operatora rīcību; Answered — operators ir atbildējis un gaida klienta reakciju',
+          'Answered nozīmē, ka biļete ir slēgta uz visiem laikiem; Open — ka tā ir mēstule',
+          'Abiem statusiem ir vienāda nozīme',
+        ],
+        correct: 0,
+        explanation: 'Open prasa operatora darbību, savukārt Answered nozīmē, ka atbilde ir nosūtīta un gaidām klienta atbildi.',
+      },
+      {
+        q: '2. Kāpēc e-pasta biļešu apstrādē jāizmanto poga "To Solve"?',
+        options: [
+          'Tā automātiski izdzēš vecākās biļetes',
+          'Tā automātiski atver svarīgāko un steidzamāko biļeti pēc SLA prioritātēm un rindas kārtības',
+          'Tā pārslēdz operatora statusu uz Offline',
+        ],
+        correct: 1,
+        explanation: 'Poga "To Solve" nodrošina, ka biļetes tiek apstrādātas atbilstoši SLA termiņiem un rindas kārtībai, novēršot vieglāko biļešu atlasīšanu.',
+      },
+      {
+        q: '3. Ko nozīmē indikators Collision Detection (Viewing / Answering) biļetes augšpusē?',
+        options: [
+          'Klients ir bloķēts sistēmā',
+          'Cits kolēģis jau skatās vai raksta atbildi šajā biļetē — tev tajā nav jāatbild',
+          'Biļetei ir beidzies SLA termiņš',
+        ],
+        correct: 1,
+        explanation: 'Collision Detection pasargā no dubultām atbildēm. Ja kolēģis jau strādā ar biļeti, aizver to un neatbildi.',
+      },
+      {
+        q: '4. Kā biļetē atstāt komentāru kolēģiem tā, lai klients to nekad neredzētu?',
+        options: [
+          'Izmantojot pogu Forward',
+          'Ierakstot tekstu dzeltenajā cilnē "Note" (iekšējā piezīme)',
+          'Nosūtot atbildi ar Reply All',
+        ],
+        correct: 1,
+        explanation: 'Dzeltenā "Note" cilne ir paredzēta tikai iekšējai komandas saziņai — klients to nekad neredz.',
+      },
+      {
+        q: '5. Kā jārīkojas ar rīkiem Merge un Split?',
+        options: [
+          'Merge apvieno vairākus e-pastus par vienu tēmu vienā biļetē; Split sadala vienu e-pastu ar diviem nesaistītiem jautājumiem',
+          'Split apvieno biļetes, bet Merge tās izdzēš',
+          'Abus rīkus izmanto tikai mēstuļu (Spam) dzēšanai',
+        ],
+        correct: 0,
+        explanation: 'Merge apvieno dublējošos pieteikumus vienuviet, savukārt Split atdala nesaistītus jautājumus atsevišķās biļetēs.',
+      },
+      {
+        q: '6. Kā rīkoties sarežģītā tiešsaistes čatā, ja nepieciešama citas nodaļas iesaiste (pie čata strādā tikai 1 operators)?',
+        options: [
+          'Pārsūtīt čatu ar Transfer Chat citam čata operatoram',
+          'Izmantot /turpinasim_epasta, noslēgt čatu ar End Chat un tālāk pārsūtīt izveidoto biļeti e-pasta režīmā',
+          'Atstāt čatu atvērtu līdz nākamajai dienai',
+        ],
+        correct: 1,
+        explanation: 'Tā kā pie čata strādā tikai viens operators, sarunu pārceļ uz e-pastu (/turpinasim_epasta), noslēdz čatu (End Chat) un nodod tālāk biļeti e-pasta režīmā.',
+      },
+      {
+        q: '7. Cik minūtes pirms maiņas beigām čatu statuss jāpārslēdz uz Offline?',
+        options: [
+          'Tieši maiņas beigu minūtē',
+          '10–15 minūtes pirms maiņas beigām, lai paspētu pabeigt iesāktās sarunas',
+          '1 stundu pirms maiņas beigām',
+        ],
+        correct: 1,
+        explanation: 'Pārslēdzot statusu uz Offline 10–15 minūtes pirms maiņas beigām, nepienāks jauni čati un varēsi mierīgi pabeigt iesāktās sarunas.',
+      },
+    ];
+
+    let quizAnswers = {};
+
+    function renderQuiz() {
+      const container = document.getElementById('quiz-container');
+      document.getElementById('quiz-result').classList.add('hidden');
+      quizAnswers = {};
+
+      container.innerHTML = quizQuestions.map((item, qIdx) => `
+        <div class="rounded-2xl border border-slate-200 bg-slate-50/70 p-4 sm:p-5" data-q="${qIdx}">
+          <div class="text-sm font-bold text-slate-900 mb-3">${item.q}</div>
+          <div class="space-y-2">
+            ${item.options.map((opt, oIdx) => `
+              <button type="button" data-q="${qIdx}" data-o="${oIdx}" class="quiz-opt-btn w-full rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-left text-xs font-medium text-slate-700 hover:border-brand-400 hover:bg-brand-50/40 transition">
+                ${opt}
+              </button>
+            `).join('')}
+          </div>
+          <div id="quiz-fb-${qIdx}" class="mt-3 hidden rounded-xl p-3 text-xs font-medium"></div>
+        </div>
+      `).join('');
+
+      container.querySelectorAll('.quiz-opt-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const qIdx = Number(btn.dataset.q);
+          const oIdx = Number(btn.dataset.o);
+          if (quizAnswers[qIdx] !== undefined) return;
+
+          quizAnswers[qIdx] = oIdx;
+          const question = quizQuestions[qIdx];
+          const isCorrect = oIdx === question.correct;
+
+          const qButtons = container.querySelectorAll(`.quiz-opt-btn[data-q="${qIdx}"]`);
+          qButtons.forEach((b, i) => {
+            b.disabled = true;
+            if (i === question.correct) {
+              b.className = 'quiz-opt-btn w-full rounded-xl border-2 border-emerald-500 bg-emerald-50 px-4 py-2.5 text-left text-xs font-bold text-emerald-900';
+            } else if (i === oIdx && !isCorrect) {
+              b.className = 'quiz-opt-btn w-full rounded-xl border-2 border-rose-400 bg-rose-50 px-4 py-2.5 text-left text-xs font-bold text-rose-900';
+            } else {
+              b.className = 'quiz-opt-btn w-full rounded-xl border border-slate-200 bg-slate-100/70 px-4 py-2.5 text-left text-xs text-slate-400';
+            }
+          });
+
+          const fb = document.getElementById(`quiz-fb-${qIdx}`);
+          fb.classList.remove('hidden');
+          fb.className = `mt-3 rounded-xl p-3 text-xs font-medium ${isCorrect ? 'bg-emerald-100 text-emerald-900' : 'bg-rose-100 text-rose-900'}`;
+          fb.innerHTML = `<strong>${isCorrect ? 'Pareizi!' : 'Nepareizi.'}</strong> ${question.explanation}`;
+
+          if (Object.keys(quizAnswers).length === quizQuestions.length) {
+            const score = Object.entries(quizAnswers).filter(([qi, oi]) => quizQuestions[qi].correct === oi).length;
+            const resBox = document.getElementById('quiz-result');
+            resBox.classList.remove('hidden');
+            document.getElementById('quiz-score-text').textContent = `Tavs rezultāts: ${score} no ${quizQuestions.length}`;
+            document.getElementById('quiz-score-sub').textContent =
+              score === quizQuestions.length
+                ? 'Izcili! Esi pilnībā gatavs darbam ar LiveAgent sistēmu.'
+                : 'Labi padarīts! Pārskati kļūdainos jautājumus un mēģini vēlreiz.';
+          }
+        });
+      });
+    }
+
+    document.getElementById('quiz-restart-btn').addEventListener('click', renderQuiz);
+    renderQuiz();
+  </script>
+</body>
+</html>
